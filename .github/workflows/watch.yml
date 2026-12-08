@@ -1,0 +1,24 @@
+name: watch
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  actions: write # 알림을 보낸 뒤 스스로 예약을 끄기 위함 (반복 알림 방지)
+concurrency: watch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          SITE: ${{ secrets.SITE }}
+          TOPIC: ${{ secrets.TOPIC }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(curl -sf -m 20 --retry 2 "$SITE/api/settings" | jq -r 'if (.settings.open == true and .full == false) then "OPEN" elif (.full|type) == "boolean" then "FULL" else "ERR" end') || state=ERR
+          echo "${state:=ERR}"
+          [ "$state" = ERR ] && exit 1
+          [ "$state" = FULL ] && exit 0
+          curl -sf -m 20 --retry 3 -o /dev/null -H "Title: Waitlist OPEN" -H "Priority: urgent" -H "Click: $SITE/" -d "대기 신청 열림! 바로 신청하세요" "https://ntfy.sh/$TOPIC"
+          gh workflow disable watch.yml -R "$GITHUB_REPOSITORY"
