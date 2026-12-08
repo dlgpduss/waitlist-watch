@@ -1,7 +1,7 @@
 name: watch
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
 permissions:
   actions: write # 알림을 보낸 뒤 스스로 예약을 끄기 위함 (반복 알림 방지)
